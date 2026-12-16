@@ -12,8 +12,12 @@
   "build": {
     "appId": "com.example.mydesktopapp",
     "productName": "MyDesktopApp",
+    "publish": null,
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     }
   }
 }

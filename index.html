@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>Elite News Pro - HD Gold 2026</title>
+    <link href="https://banglawebfonts.pages.dev/css/bornomala.css" rel="stylesheet">
+    <style>
+        :root { 
+            --gold-primary: #ffd700; --gold-dark: #4d4100; --bg-black: #050505;
+            --ui-bg: #111114; --border: #2a2a2e; --text-color: #e2e2e2;
+        }
+
+        * { font-family: 'Bornomala', sans-serif !important; }
+
+        body { 
+            background: var(--bg-black); color: var(--text-color); 
+            margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; 
+        }
+
+        header {
+            height: 48px; background: var(--ui-bg); border-bottom: 2px solid var(--gold-primary);
+            display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+        }
+        .studio-logo { font-size: 16px; font-weight: bold; color: var(--gold-primary); letter-spacing: 1px; }
+        .developer-tag { font-size: 12px; color: #777; border-left: 1px solid #333; padding-left: 15px; }
+
+        .workspace { display: flex; flex: 1; overflow: hidden; }
+        .side-panel { 
+            width: 320px; background: var(--ui-bg); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; overflow-y: auto;
+        }
+        .side-panel.right { border-right: none; border-left: 1px solid var(--border); }
+
+        .panel-group { padding: 15px; border-bottom: 1px solid var(--border); }
+        .group-label { font-size: 11px; color: var(--gold-primary); text-transform: uppercase; margin-bottom: 12px; display: block; font-weight: bold; }
+
+        .main-viewer { flex: 1; background: #000; display: flex; align-items: center; justify-content: center; position: relative; padding: 15px; }
+        .canvas-container { width: 100%; max-width: 1080px; aspect-ratio: 16/9; box-shadow: 0 0 50px rgba(0,0,0,0.9); border: 1px solid #222; }
+        canvas { width: 100%; height: 100%; object-fit: contain; }
+
+        label { font-size: 11px; color: #aaa; display: block; margin-top: 8px; }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        
+        select, input[type="text"], textarea { 
+            width: 100%; background: #000; border: 1px solid #333; color: #fff;
+            padding: 8px; border-radius: 4px; margin-top: 4px; box-sizing: border-box;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--gold-primary); cursor: pointer; height: 5px; }
+        .upload-box { background: #1c1c21; border: 1px dashed #444; color: #999; padding: 10px; width: 100%; border-radius: 4px; cursor: pointer; font-size: 10px; margin-top: 5px; }
+
+        footer { height: 90px; background: var(--ui-bg); border-top: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 15px; }
+        .play-btn { background: #fff; color: #000; border: none; padding: 10px 25px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        #seekbar { flex: 1; accent-color: #ff3b3b; }
+        .btn { padding: 10px 15px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; font-size: 11px; color: #fff; min-width: 80px; }
+        .btn-rec { background: #d72121; }
+        .btn-pause { background: #ff9800; display: none; }
+        .btn-save { background: #0078d7; }
+        .btn-neutral { background: #3a3a3f; }
+        #recTimer { color: #ff3b3b; font-weight: bold; font-family: monospace; font-size: 14px; display: none; background: #000; padding: 5px 8px; border-radius: 4px; border: 1px solid #333; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="display:flex; align-items:center; gap:20px;">
+        <div class="studio-logo">ELITE NEWS STUDIO PRO [GOLD 2026]</div>
+        <div class="developer-tag">ডেভেলপার: <b>SAJEDUL SHANTO</b></div>
+    </div>
+</header>
+
+<div class="workspace">
+    <div class="side-panel">
+        <div class="panel-group">
+            <span class="group-label">ভিডিও সোর্স এবং ফিল্টার</span>
+            <input type="file" id="video-input" accept="video/*" class="upload-box">
+            <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+                <input type="checkbox" id="mirrorCheck">
+                <label style="margin:0; color:#fff">ভিডিও মিরর (Flip)</label>
+            </div>
+            <div class="input-grid">
+                <div><label>ব্রাইটনেস</label><input type="range" id="vBright" min="0" max="200" value="100"></div>
+                <div><label>কন্ট্রাস্ট</label><input type="range" id="vCont" min="0" max="200" value="100"></div>
+                <div><label>স্যাচুরেশন</label><input type="range" id="vSat" min="0" max="200" value="115"></div>
+                <div><label>শার্পনেস</label><input type="range" id="vBlur" min="0" max="10" step="0.1" value="0"></div>
+            </div>
+        </div>
+
+        <div class="panel-group">
+            <span class="group-label">ভিডিও ইফেক্ট (Grain/Old Film)</span>
+            <label>ইফেক্ট ভিডিও আপলোড:</label>
+            <input type="file" id="overlay-input" accept="video/*" class="upload-box">
+            <label>ইফেক্ট অপাসিটি:</label>
+            <input type="range" id="overlayOpacity" min="0" max="1" step="0.01" value="0.3">
+        </div>
+
+        <div class="panel-group">
+            <span class="group-label">পজিশন এবং জুম</span>
+            <div class="input-grid">
+                <div><label>পজিশন X</label><input type="range" id="vPosX" min="-1000" max="1000" value="0"></div>
+                <div><label>পজিশন Y</label><input type="range" id="vPosY" min="-1000" max="1000" value="0"></div>
+            </div>
+            <label>ভিডিও জুম</label>
+            <input type="range" id="vZoom" min="0.5" max="3" step="0.01" value="1.05">
+        </div>
+        <div class="panel-group">
+            <span class="group-label">অডিও ফাংশন</span>
+            <label>ভলিউম</label>
+            <input type="range" id="audioGain" min="0" max="5" step="0.1" value="1.5">
+            <label>অডিও নরমালাইজার</label>
+            <input type="range" id="normLevel" min="0" max="100" value="80">
+        </div>
+    </div>
+
+    <div class="main-viewer">
+        <div class="canvas-container"><canvas id="mainCanvas"></canvas></div>
+    </div>
+
+    <div class="side-panel right">
+        <div class="panel-group">
+            <span class="group-label">লোগো ও স্ক্রল কন্ট্রোলার</span>
+            <input type="file" onchange="loadLogo(event)" class="upload-box">
+            <label>লোগো সাইজ:</label>
+            <input type="range" id="logoScale" min="0.05" max="0.4" step="0.01" value="0.14">
+            <label>স্ক্রল স্পিড (Ticker):</label>
+            <input type="range" id="tickerSpeed" min="0.5" max="10" step="0.1" value="2.5">
+        </div>
+        <div class="panel-group">
+            <span class="group-label">ওয়াটারমার্ক (টিক মার্ক দিন)</span>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="radio" name="wmChoice" id="wmUseLogo">
+                    <label style="margin:0; color:#fff">চ্যানেল লোগো</label>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="radio" name="wmChoice" id="wmUseText" checked>
+                    <label style="margin:0; color:#fff">নাম: রাজনৈতিক সময়রেখা</label>
+                </div>
+            </div>
+            <label>ওয়াটারমার্ক অপাসিটি</label>
+            <input type="range" id="wmOpacity" min="0" max="0.4" step="0.01" value="0.08">
+        </div>
+        <div class="panel-group">
+            <span class="group-label">নিউজ কন্টেন্ট সেটিংস</span>
+            <label>বক্স টেক্সট (কমা দিয়ে):</label>
+            <input type="text" id="tag-text" value="ব্রেকিং নিউজ, আন্তর্জাতিক সংবাদ, বিশেষ সংবাদ">
+            <label style="margin-top:15px">হেডলাইনস (কমা দিন):</label>
+            <textarea id="headlines" rows="6">সর্বশেষ খবর জানতে আমাদের সাথেই থাকুন, ভিডিওটি ভালো লাগলে লাইক সাবস্ক্রাইব ও শেয়ার করুন</textarea>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <button class="play-btn" onclick="togglePlay()" id="playBtn">PLAY</button>
+    <input type="range" id="seekbar" min="0" max="100" value="0" oninput="seekVideo(this.value)">
+    <div id="recTimer">00:00</div>
+    <div class="action-group" style="display:flex; gap:8px;">
+        <button class="btn btn-neutral" onclick="resetVideo()">রিসেট</button>
+        <button class="btn btn-rec" id="recStartBtn" onclick="startExport()">রেকর্ড শুরু</button>
+        <button class="btn btn-pause" id="recPauseBtn" onclick="togglePauseRec()">পজ</button>
+        <button class="btn btn-save" id="recSaveBtn" onclick="stopAndDownload()" disabled>সেভ ভিডিও</button>
+    </div>
+</footer>
+
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.createElement('video');
+    const overlayVideo = document.createElement('video'); 
+    overlayVideo.loop = true; overlayVideo.muted = true;
+    
+    const logo = new Image();
+    canvas.width = 1920; canvas.height = 1080;
+
+    let tickerX = 1920, hIndex = 0, hY_Offset = 80, hAlpha = 0, hState = "IN", hTimer = 0;
+    let wmX = 0;
+    let tagY = 0, tagIndex = 0, tagTimer = 0;
+    let audioCtx, source, gainNode, compressor, mediaRecorder, chunks = [];
+    let recStartTime, totalRecTime = 0, recInterval;
+    let lastTime = 0;
+
+    const dbName = "EliteNewsDB_v2";
+    let db;
+
+    const request = indexedDB.open(dbName, 1);
+    request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains("assets")) {
+            db.createObjectStore("assets");
+        }
+    };
+
+    request.onsuccess = (e) => {
+        db = e.target.result;
+        loadAssetsFromDB(); 
+    };
+
+    function saveToDB(key, data) {
+        const transaction = db.transaction(["assets"], "readwrite");
+        const store = transaction.objectStore("assets");
+        store.put(data, key);
+    }
+
+    function loadAssetsFromDB() {
+        const transaction = db.transaction(["assets"], "readonly");
+        const store = transaction.objectStore("assets");
+
+        store.get("logo").onsuccess = (e) => {
+            if (e.target.result) logo.src = e.target.result;
+        };
+
+        store.get("overlay").onsuccess = (e) => {
+            if (e.target.result) {
+                overlayVideo.src = e.target.result;
+                overlayVideo.onloadedmetadata = () => { if (!video.paused) overlayVideo.play(); };
+            }
+        };
+    }
+
+    window.onload = () => {
+        requestAnimationFrame(draw);
+    };
+
+    function loadLogo(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { 
+                logo.src = ev.target.result; 
+                saveToDB("logo", ev.target.result); 
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    document.getElementById('overlay-input').onchange = (e) => {
+        const file = e.target.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                overlayVideo.src = ev.target.result;
+                overlayVideo.play();
+                saveToDB("overlay", ev.target.result); 
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    function togglePlay() {
+        if (video.paused) { 
+            video.play(); 
+            if(overlayVideo.src) overlayVideo.play();
+            document.getElementById('playBtn').innerText = "PAUSE"; 
+        } else { 
+            video.pause(); 
+            overlayVideo.pause();
+            document.getElementById('playBtn').innerText = "PLAY"; 
+        }
+    }
+
+    function seekVideo(val) { video.currentTime = val; }
+    
+    function resetVideo() { 
+        video.currentTime = 0; 
+        overlayVideo.currentTime = 0;
+        tickerX = 1920; 
+        hIndex = 0; hState = "IN"; hY_Offset = 80; hAlpha = 0;
+    }
+
+    document.getElementById('video-input').onchange = (e) => {
+        if(e.target.files[0]) {
+            video.src = URL.createObjectURL(e.target.files[0]);
+            video.onloadedmetadata = () => { document.getElementById('seekbar').max = video.duration; if(!audioCtx) setupAudio(); };
+        }
+    };
+
+    function setupAudio() {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        source = audioCtx.createMediaElementSource(video);
+        gainNode = audioCtx.createGain();
+        compressor = audioCtx.createDynamicsCompressor();
+        source.connect(compressor); compressor.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+    }
+
+    function draw(timestamp) {
+        const deltaTime = timestamp - lastTime;
+        lastTime = timestamp;
+        const speed = Math.min(deltaTime / 16.67, 2) || 1;
+
+        ctx.clearRect(0, 0, 1920, 1080);
+        
+        ctx.save();
+        if(document.getElementById('mirrorCheck').checked) { ctx.translate(1920, 0); ctx.scale(-1, 1); }
+        const b = document.getElementById('vBright').value, c = document.getElementById('vCont').value;
+        const s = document.getElementById('vSat').value, blur = document.getElementById('vBlur').value;
+        ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) blur(${blur}px)`;
+        const z = parseFloat(document.getElementById('vZoom').value), px = parseInt(document.getElementById('vPosX').value), py = parseInt(document.getElementById('vPosY').value);
+        ctx.translate(960 + px, 540 + py); ctx.scale(z, z);
+        if (video.readyState >= 2) ctx.drawImage(video, -960, -540, 1920, 1080);
+        ctx.restore();
+
+        if(overlayVideo.readyState >= 2) {
+            ctx.save();
+            ctx.globalCompositeOperation = "screen"; 
+            ctx.globalAlpha = document.getElementById('overlayOpacity').value;
+            ctx.drawImage(overlayVideo, 0, 0, 1920, 1080);
+            ctx.restore();
+        }
+
+        if(gainNode) {
+            gainNode.gain.value = document.getElementById('audioGain').value;
+            compressor.threshold.value = - (document.getElementById('normLevel').value / 2);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = document.getElementById('wmOpacity').value;
+        wmX += 1.2 * speed; if(wmX > 1920) wmX = -500;
+        if(document.getElementById('wmUseLogo').checked && logo.src) {
+            ctx.drawImage(logo, wmX, 650, 320, 320 * (logo.height/logo.width));
+        } else if(document.getElementById('wmUseText').checked) {
+            ctx.fillStyle = "#fff"; ctx.font = "bold 70px 'Bornomala'";
+            ctx.fillText("রাজনৈতিক সময়রেখা", wmX, 710);
+        }
+        ctx.restore();
+
+        drawGraphics(speed);
+        document.getElementById('seekbar').value = video.currentTime;
+        requestAnimationFrame(draw);
+    }
+
+    function drawGraphics(speed) {
+        const footerY = 970;
+
+        // লোগো এনিমেশন
+        if(logo.complete && logo.src) {
+            const lScale = document.getElementById('logoScale').value;
+            const w = 1920 * lScale, h = w * (logo.height / logo.width);
+            const pulse = 1 + Math.sin(Date.now() / 400) * 0.03;
+            ctx.save();
+            ctx.translate(1650 + w/2, 60 + h/2);
+            ctx.scale(pulse, pulse);
+            ctx.drawImage(logo, -w/2, -h/2, w, h);
+            ctx.restore();
+        }
+
+        // সরাসরি ট্যাগ (উইথ গ্লো)
+        const liveX = 60, liveY = 80;
+        ctx.fillStyle = "rgba(255, 215, 0, 1)";
+        ctx.fillRect(liveX, liveY, 180, 60);
+        const liveAlpha = (Math.sin(Date.now() / 300) + 1) / 2;
+        ctx.fillStyle = "#000"; ctx.font = "34px 'Bornomala'"; ctx.textAlign = "left";
+        ctx.fillText("সরাসরি", liveX + 60, liveY + 42);
+        ctx.beginPath(); ctx.arc(liveX + 35, liveY + 30, 12, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 0, 0, ${liveAlpha})`; ctx.fill();
+
+        // নিউজ স্ক্রলার (Ticker) ব্যাকগ্রাউন্ড - লাল কয়েরি গ্রেডিয়েন্ট
+        const list = document.getElementById('headlines').value.split(',').map(s => s.trim());
+        const tickerGrad = ctx.createLinearGradient(0, footerY, 0, footerY + 110);
+        tickerGrad.addColorStop(0, "#a30000"); // গাঢ় লাল/কয়েরি
+        tickerGrad.addColorStop(0.5, "#d40000"); // উজ্জ্বল লাল
+        tickerGrad.addColorStop(1, "#7a0000"); // কয়েরি ছায়া
+        ctx.fillStyle = tickerGrad;
+        ctx.fillRect(0, footerY, 1920, 110);
+
+        ctx.fillStyle = "rgba(255, 215, 0, 0.6)"; ctx.fillRect(0, footerY, 1920, 4); // গোল্ডেন টপ লাইন
+        
+        ctx.fillStyle = "#fff"; ctx.font = "bold 50px 'Bornomala'"; ctx.textAlign = "left";
+        const tText = "  ★  " + list.join("  ★  ");
+        ctx.fillText(tText, tickerX, footerY + 75);
+        if(!video.paused) tickerX -= parseFloat(document.getElementById('tickerSpeed').value) * speed;
+        if (tickerX < -ctx.measureText(tText).width) tickerX = 1920;
+
+        // --- "সর্বশেষ সংবাদ" প্রিমিয়াম লাল গ্রেডিয়েন্ট বক্স ---
+        const redGrad = ctx.createLinearGradient(0, 890, 400, 890);
+        redGrad.addColorStop(0, "#800000"); 
+        redGrad.addColorStop(0.5, "#ff0000"); 
+        redGrad.addColorStop(1, "#a00000"); 
+        ctx.fillStyle = redGrad;
+        ctx.fillRect(0, 890, 400, 80);
+        
+        ctx.fillStyle = "#fff"; ctx.font = "bold 40px 'Bornomala'"; ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 6;
+        ctx.fillText("সর্বশেষ সংবাদ", 200, 942);
+        ctx.shadowBlur = 0;
+
+        // --- ক্যাটাগরি ট্যাগ প্রিমিয়াম গোল্ড গ্রেডিয়েন্ট বক্স ---
+        const goldGrad = ctx.createLinearGradient(0, footerY, 400, footerY);
+        goldGrad.addColorStop(0, "#ccac00"); 
+        goldGrad.addColorStop(0.5, "#ffd700"); 
+        goldGrad.addColorStop(1, "#e6c300"); 
+        ctx.fillStyle = goldGrad;
+        ctx.fillRect(0, footerY, 400, 110);
+
+        const tagList = document.getElementById('tag-text').value.split(',').map(s => s.trim());
+        if(!video.paused) {
+            tagTimer += speed;
+            if(tagTimer > 180) { 
+                tagY -= 5 * speed;
+                if(tagY < -60) { tagY = 60; tagIndex = (tagIndex + 1) % tagList.length; tagTimer = 0; }
+            } else { tagY += (0 - tagY) * 0.1; }
+        }
+        ctx.save(); ctx.beginPath(); ctx.rect(0, footerY, 400, 110); ctx.clip();
+        ctx.fillStyle = "#000"; ctx.font = "bold 42px 'Bornomala'"; 
+        ctx.fillText(tagList[tagIndex], 200, footerY + 68 + tagY);
+        ctx.restore();
+
+        // হেডলাইন এবং হোয়াইট সুইপ (সাইন) ইফেক্ট
+        const hY = 890; 
+        if(!video.paused) {
+            if (hState === "IN") {
+                hY_Offset -= 4 * speed; hAlpha += 0.05 * speed;
+                if (hY_Offset <= 0) { hY_Offset = 0; hState = "STAY"; hTimer = 300; }
+            } else if (hState === "STAY") {
+                hTimer -= speed;
+                if (hTimer <= 0) hState = "OUT";
+            } else if (hState === "OUT") {
+                hAlpha -= 0.05 * speed; hY_Offset -= 4 * speed;
+                if (hAlpha <= 0) { hState = "IN"; hY_Offset = 80; hIndex = (hIndex + 1) % list.length; }
+            }
+        }
+        ctx.save();
+        ctx.beginPath(); ctx.rect(400, hY, 1520, 80); ctx.clip();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.95)"; ctx.fillRect(400, hY, 1520, 80);
+
+        // হোয়াইট সাইন (Sweep Effect)
+        if (hState === "IN" || hState === "STAY") {
+            let sweepPos = (1 - (hTimer / 300)) * 2800 - 400; 
+            let grad = ctx.createLinearGradient(sweepPos - 300, hY, sweepPos, hY);
+            grad.addColorStop(0, "rgba(255,255,255,0)");
+            grad.addColorStop(0.5, "rgba(255,255,255,0.3)");
+            grad.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(400, hY, 1520, 80);
+        }
+
+        ctx.globalAlpha = Math.max(0, Math.min(1, hAlpha));
+        ctx.fillStyle = "#fff"; ctx.font = "bold 46px 'Bornomala'"; ctx.textAlign = "center";
+        ctx.fillText(list[hIndex], 1160, hY + 52 + hY_Offset);
+        ctx.restore();
+        ctx.fillStyle = "#ffd700"; ctx.fillRect(400, hY + 75, 1520, 5);
+    }
+
+    async function startExport() {
+        if (!video.src) return alert("ভিডিও সিলেক্ট করুন!");
+        resetVideo();
+        video.play();
+        if(overlayVideo.src) overlayVideo.play();
+        chunks = [];
+        
+        const stream = canvas.captureStream(60);
+        const audioDest = audioCtx.createMediaStreamDestination();
+        gainNode.connect(audioDest);
+        const combined = new MediaStream([...stream.getVideoTracks(), ...audioDest.stream.getAudioTracks()]);
+        
+        mediaRecorder = new MediaRecorder(combined, { 
+            mimeType: 'video/webm;codecs=vp9', 
+            bitsPerSecond: 25000000 
+        });
+        
+        mediaRecorder.ondataavailable = e => chunks.push(e.data);
+        mediaRecorder.start(100);
+        recStartTime = Date.now();
+        totalRecTime = 0;
+        
+        document.getElementById('recTimer').style.display = 'block';
+        document.getElementById('recStartBtn').innerText = "রেকর্ড হচ্ছে...";
+        document.getElementById('recPauseBtn').style.display = 'inline-block';
+        document.getElementById('recPauseBtn').innerText = "পজ";
+        document.getElementById('recSaveBtn').disabled = false;
+
+        if(recInterval) clearInterval(recInterval);
+        recInterval = setInterval(() => {
+            if(mediaRecorder.state === "recording") {
+                const diff = (Date.now() - recStartTime) + totalRecTime;
+                const mins = String(Math.floor(diff / 60000)).padStart(2, '0');
+                const secs = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+                document.getElementById('recTimer').innerText = `${mins}:${secs}`;
+            }
+        }, 1000);
+    }
+
+    function togglePauseRec() {
+        if (mediaRecorder.state === "recording") {
+            mediaRecorder.pause();
+            totalRecTime += (Date.now() - recStartTime);
+            document.getElementById('recStartBtn').innerText = "রেকর্ড বন্ধ";
+            document.getElementById('recPauseBtn').innerText = "অন করুন";
+            video.pause(); overlayVideo.pause();
+        } else if (mediaRecorder.state === "paused") {
+            mediaRecorder.resume();
+            recStartTime = Date.now();
+            document.getElementById('recStartBtn').innerText = "রেকর্ড হচ্ছে...";
+            document.getElementById('recPauseBtn').innerText = "পজ";
+            video.play(); if(overlayVideo.src) overlayVideo.play();
+        }
+    }
+
+    function stopAndDownload() {
+        if(recInterval) clearInterval(recInterval);
+        mediaRecorder.stop();
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(chunks, { type: 'video/mp4' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `Sajedul_Elite_News_Gold_HD.mp4`; a.click();
+            document.getElementById('recStartBtn').innerText = "রেকর্ড শুরু";
+            document.getElementById('recPauseBtn').style.display = 'none';
+            document.getElementById('recTimer').style.display = 'none';
+        };
+    }
+</script>
+</body>
+</html>
